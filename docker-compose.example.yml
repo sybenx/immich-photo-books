@@ -1,0 +1,26 @@
+# Runs the photo book app next to an existing Immich install.
+# Copy to docker-compose.yml, fill in the values, then: docker compose up -d
+#
+# IMMICH_NETWORK is the Docker network the Immich server container is on
+# (`docker network ls`). For Immich's own compose file this is usually
+# "immich_default" and the server is reachable as http://immich-server:2283.
+
+services:
+  photo-books:
+    image: ghcr.io/sybenx/immich-photo-books:latest   # or: build: .
+    container_name: immich-photo-books
+    restart: unless-stopped
+    ports:
+      - "3010:3000"
+    environment:
+      IMMICH_URL: http://immich-server:2283
+      DATA_DIR: /data
+    volumes:
+      - ./photo-books-data:/data
+    networks:
+      - immich
+
+networks:
+  immich:
+    name: ${IMMICH_NETWORK:-immich_default}
+    external: true
