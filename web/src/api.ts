@@ -121,6 +121,8 @@ export function problemText(code: string): string {
       return "Can't connect. Check your internet connection and try again.";
     case 'unreachable':
       return "Your photos aren't loading right now. Try again in a minute. If it keeps happening, ask whoever set this up.";
+    case 'too-many-tries':
+      return 'Too many tries. Wait a few minutes, then try again.';
     case 'bad-login':
       return "That email or password didn't work. Use the same ones you use for Immich.";
     case 'missing-permission':

@@ -11,6 +11,7 @@ import {
 } from './immich.ts';
 import { connFor, endSession, need, saveUser, SignedOut, startSession, type User } from './auth.ts';
 import { registerBooks } from './routes-books.ts';
+import { clearFailures, clientAddress, recordFailure, waitSeconds } from './limit.ts';
 
 const app = Fastify({ logger: { level: process.env.LOG_LEVEL ?? 'info' } });
 
@@ -56,10 +57,20 @@ app.post<{ Body: { email?: string; password?: string } }>('/api/sign-in', async 
   const email = (req.body?.email ?? '').trim();
   const password = req.body?.password ?? '';
   if (!email || !password) return reply.status(400).send({ error: 'bad-login' });
-  const u = await signInAndMakeKey(email, password, async (userId) => {
-    const row = db.prepare('SELECT api_key, api_key_id FROM users WHERE id = ?').get(userId) as Pick<User, 'api_key' | 'api_key_id'> | undefined;
-    if (row && (await keyWorks(row.api_key))) return { apiKey: row.api_key, apiKeyId: row.api_key_id };
-  });
+  const keys = [`ip:${clientAddress(req)}`, `email:${email.toLowerCase()}`];
+  const wait = waitSeconds(keys);
+  if (wait) return reply.status(429).header('retry-after', String(wait)).send({ error: 'too-many-tries' });
+  let u;
+  try {
+    u = await signInAndMakeKey(email, password, async (userId) => {
+      const row = db.prepare('SELECT api_key, api_key_id FROM users WHERE id = ?').get(userId) as Pick<User, 'api_key' | 'api_key_id'> | undefined;
+      if (row && (await keyWorks(row.api_key))) return { apiKey: row.api_key, apiKeyId: row.api_key_id };
+    });
+  } catch (err) {
+    if (err instanceof ImmichError && err.kind === 'bad-login') recordFailure(keys);
+    throw err;
+  }
+  clearFailures(keys);
   saveUser(u);
   startSession(reply, u.userId);
   return { signedIn: true, user: { name: u.name } };

@@ -40,7 +40,7 @@ Copy `docker-compose.example.yml` to `docker-compose.yml`, set the Immich networ
 
 Sign-in uses `POST /api/auth/login`, then `POST /api/api-keys` with a bearer token to create a key named "Photo books" with `user.read`, `album.read`, `person.read`, `asset.read`, `asset.view`, `asset.download`, `duplicate.read`, then `POST /api/auth/logout`. Signing in again reuses the stored key while Immich still accepts it. If the key is deleted in Immich, the app asks the person to sign in again and makes a new one. Immich accounts that only sign in through OAuth have no password and cannot use this yet.
 
-Sign-in cookies last 400 days and are renewed on use. Each person sees only their own library and books.
+Sign-in cookies last 400 days and are renewed on use. After 5 wrong passwords in 15 minutes from one address or for one email, sign-in waits until the oldest is 15 minutes old (`server/src/limit.ts`; behind Cloudflare the address comes from `cf-connecting-ip`). Each person sees only their own library and books.
 
 ## Layout
 
@@ -57,7 +57,6 @@ server/src/      Node server (TypeScript, run with Node 24 type stripping, no bu
 server/test/     node:test tests (npm test)
 shared/          Page layouts and printer profiles, used by server and web
 web/             Browser app (React + Vite), built to web/dist and served by the server
-SPEC.md          Product spec
 ```
 
 ## Build
