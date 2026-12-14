@@ -142,8 +142,8 @@ if (fs.existsSync(path.join(config.webDir, 'index.html'))) {
     cacheControl: false,
     // Built files have content hashes in their names and never change; the page itself is
     // always re-checked so an update reaches open browsers on their next load.
-    setHeaders: (res, filePath) => {
-      res.setHeader('cache-control', filePath.includes(`${path.sep}assets${path.sep}`) ? 'public, max-age=31536000, immutable' : 'no-cache');
+    setHeaders: (reply, filePath) => {
+      reply.header('cache-control', filePath.includes(`${path.sep}assets${path.sep}`) ? 'public, max-age=31536000, immutable' : 'no-cache');
     },
   });
   // Client-side routes (e.g. /books/:id/pages/:n) all load the same page.
